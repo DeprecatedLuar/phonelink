@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+
+# Detect device
+device=$(lib/device-detect)
+if [ -z "$device" ]; then
+    echo "Error: No device detected"
+    exit 1
+fi
+device="${device#*:}"  # Extract address from "type:address"
+
+# Tailscale
+adb -s "$device" shell monkey -p com.tailscale.ipn -c android.intent.category.LAUNCHER 1
+sleep 4
+adb -s "$device" shell input tap 540 1765
+
+# ZeroTier
+#adb -s "$device" shell monkey -p com.zerotier.one #-c android.intent.category.LAUNCHER 1
+#sleep 4
+#adb -s "$device" shell input tap 999 386
+
+# Wait for network to establish
+sleep 3
+
+# Termux SSH - use lib/ensure-sshd
+lib/ensure-sshd "$device"
+
+# Return to home screen
+adb -s "$device" shell input keyevent KEYCODE_HOME

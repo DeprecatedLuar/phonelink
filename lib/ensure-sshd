@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Ensures sshd is running on Termux
+# Usage: lib/ensure-sshd <device>
+# If not running, starts it via UI automation
+
+device="$1"
+if [ -z "$device" ]; then
+    echo "Error: Device argument required"
+    exit 1
+fi
+
+# Check if already running
+if adb -s "$device" shell "pgrep sshd" >/dev/null 2>&1; then
+    exit 0
+fi
+
+# Start sshd via Termux
+adb -s "$device" shell am start -n com.termux/.app.TermuxActivity
+sleep 2
+
+# Clear any existing text (spam backspace)
+for i in {1..50}; do
+    adb -s "$device" shell input keyevent KEYCODE_DEL
+done
+
+adb -s "$device" shell input text "sshd && exit"
+adb -s "$device" shell input keyevent KEYCODE_ENTER
+sleep 1

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Query wireless debugging IP:Port from USB-connected device and save to config
+
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/phonelink"
+CONFIG_FILE="$CONFIG_DIR/config"
+
+# Check if device is connected via USB
+if ! adb devices | grep -q "device$"; then
+    echo "Error: No USB device connected. Plug in phone via USB first."
+    exit 1
+fi
+
+# Get VPN interface IP (tun0 for Tailscale/ZeroTier)
+vpn_ip=$(adb shell ip addr show tun0 2>/dev/null | grep "inet " | awk '{print $2}' | cut -d'/' -f1)
+
+if [[ -z "$vpn_ip" ]]; then
+    # Fallback to WiFi if no VPN
+    vpn_ip=$(adb shell ip addr show wlan0 | grep "inet " | awk '{print $2}' | cut -d'/' -f1)
+fi
+
+# Get wireless debugging port (look for high ports listening on tcp6)
+debug_port=$(adb shell "netstat -tuln 2>/dev/null | grep LISTEN | grep -E ':(3[0-9]{4}|4[0-9]{4}|5[0-9]{4})' | head -1" | grep -oE ':(3[0-9]{4}|4[0-9]{4}|5[0-9]{4})' | tr -d ':')
+
+if [[ -z "$debug_port" ]]; then
+    # Fallback to default port
+    debug_port="5555"
+fi
+
+# Save to config
+mkdir -p "$CONFIG_DIR"
+echo "DEVICE_IP=$vpn_ip:$debug_port" > "$CONFIG_FILE"
+
+echo "Saved wireless debugging config: $vpn_ip:$debug_port"
+echo "Testing connection..."
+
+# Test the connection
+if adb connect "$vpn_ip:$debug_port" >/dev/null 2>&1; then
+    echo "✓ Successfully connected to $vpn_ip:$debug_port"
+else
+    echo "✗ Connection failed. Wireless debugging may need to be re-enabled on phone."
+fi

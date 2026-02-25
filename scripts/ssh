@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+# Start SSH server on Android device via Termux
+
+# Detect device
+device=$(lib/device-detect)
+if [ -z "$device" ]; then
+    echo "Error: No device detected"
+    exit 1
+fi
+device="${device#*:}"  # Extract address from "type:address"
+
+# Ensure sshd is running
+lib/ensure-sshd "$device"
+
+# Return to home screen
+adb -s "$device" shell input keyevent KEYCODE_HOME
