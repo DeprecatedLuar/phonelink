@@ -71,13 +71,15 @@ done
 
 # Save IP to config if provided (supports IP or IP:PORT)
 if [[ -n "$device_ip" ]]; then
-    CONFIG_FILE="$PROJECT_ROOT/.config"
+    CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/phonelink"
+    CONFIG_FILE="$CONFIG_DIR/config"
 
     # Add default port if not specified
     if [[ ! "$device_ip" =~ :[0-9]+$ ]]; then
         device_ip="$device_ip:5555"
     fi
 
+    mkdir -p "$CONFIG_DIR"
     echo "DEVICE_IP=$device_ip" > "$CONFIG_FILE"
     echo "Saved $device_ip to config"
 fi

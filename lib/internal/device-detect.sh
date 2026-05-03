@@ -2,8 +2,8 @@
 # Detects ADB devices with priority: USB first, then IP-based, then config fallback
 # Returns: "usb:SERIAL" or "ip:ADDRESS" or exits with error
 
-SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
-CONFIG_FILE="$SCRIPT_DIR/../.config"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/phonelink"
+CONFIG_FILE="$CONFIG_DIR/config"
 
 # Query and save phone's IPs for wireless fallback
 save_wireless_config() {
@@ -18,6 +18,7 @@ save_wireless_config() {
     wifi_ip=$(adb shell "ip addr show wlan0 2>/dev/null | grep 'inet ' | awk '{print \$2}' | cut -d'/' -f1")
 
     # Save to config
+    mkdir -p "$CONFIG_DIR"
     > "$CONFIG_FILE"
     if [[ -n "$vpn_ip" ]]; then
         echo "VPN_IP=$vpn_ip:5555" >> "$CONFIG_FILE"
